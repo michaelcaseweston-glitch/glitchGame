@@ -121,21 +121,64 @@
     const centerY = player.y + player.height / 2;
     const radius = player.width / 2;
 
+    // Green circular face
     ctx.beginPath();
     ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
     ctx.fillStyle = player.color;
     ctx.fill();
 
+    // Eyes
     ctx.beginPath();
     ctx.arc(centerX - 7, centerY - 7, 3, 0, Math.PI * 2);
     ctx.arc(centerX + 7, centerY - 7, 3, 0, Math.PI * 2);
     ctx.fillStyle = "#121212";
     ctx.fill();
 
+    // Smile
     ctx.beginPath();
     ctx.arc(centerX, centerY - 1, 9, 0.15 * Math.PI, 0.85 * Math.PI);
     ctx.strokeStyle = "#121212";
     ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  function drawDevil(enemy) {
+    const centerX = enemy.x + enemy.width / 2;
+    const centerY = enemy.y + enemy.height / 2;
+    const radius = enemy.width * 0.4;
+    const eyeSize = Math.max(1.5, enemy.width * 0.07);
+
+    // Red devil head (drawn with canvas shapes so it works without emoji fonts)
+    ctx.fillStyle = "#ef4444";
+    ctx.beginPath();
+    ctx.moveTo(centerX - radius * 0.55, centerY - radius * 0.55);
+    ctx.lineTo(centerX - radius * 1.15, centerY - radius * 1.35);
+    ctx.lineTo(centerX - radius * 0.95, centerY - radius * 0.15);
+    ctx.arc(centerX, centerY, radius, Math.PI * 1.12, Math.PI * 1.88);
+    ctx.lineTo(centerX + radius * 0.95, centerY - radius * 0.15);
+    ctx.lineTo(centerX + radius * 1.15, centerY - radius * 1.35);
+    ctx.lineTo(centerX + radius * 0.55, centerY - radius * 0.55);
+    ctx.closePath();
+    ctx.fill();
+
+    // Angry eyes
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.ellipse(centerX - radius * 0.38, centerY - radius * 0.12, eyeSize, eyeSize * 1.35, -0.25, 0, Math.PI * 2);
+    ctx.ellipse(centerX + radius * 0.38, centerY - radius * 0.12, eyeSize, eyeSize * 1.35, 0.25, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#1f1f1f";
+    ctx.beginPath();
+    ctx.arc(centerX - radius * 0.38, centerY - radius * 0.08, eyeSize * 0.45, 0, Math.PI * 2);
+    ctx.arc(centerX + radius * 0.38, centerY - radius * 0.08, eyeSize * 0.45, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Mischievous grin
+    ctx.strokeStyle = "#1f1f1f";
+    ctx.lineWidth = Math.max(1.5, enemy.width * 0.06);
+    ctx.beginPath();
+    ctx.arc(centerX, centerY + radius * 0.15, radius * 0.48, 0.2 * Math.PI, 0.8 * Math.PI);
     ctx.stroke();
   }
 
@@ -145,10 +188,7 @@
     drawPlayer();
 
     for (const enemy of enemies) {
-      ctx.font = `${enemy.width}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("😈", enemy.x + enemy.width / 2, enemy.y + enemy.height / 2);
+      drawDevil(enemy);
     }
 
     ctx.fillStyle = "#ffffff";
