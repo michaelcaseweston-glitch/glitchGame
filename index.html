@@ -31,6 +31,7 @@
   const ctx = canvas.getContext("2d");
   const HIGH_SCORE_KEY = "dodgeGameHighScore";
   const invincibilityCode = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight"];
+  const INVINCIBILITY_DURATION = 5000;
 
   let score = 0;
   let highScore = 0;
@@ -41,7 +42,7 @@
   }
 
   let gameOver = false;
-  let invincible = false;
+  let invincibleUntil = 0;
   let codeProgress = 0;
   let frameCount = 0;
   let roadOffset = 0;
@@ -62,11 +63,12 @@
   window.addEventListener("keydown", (event) => {
     keys[event.key] = true;
 
-    if (!invincible && !event.repeat) {
+    if (invincibleUntil <= Date.now() && !event.repeat) {
       if (event.key === invincibilityCode[codeProgress]) {
         codeProgress++;
         if (codeProgress === invincibilityCode.length) {
-          invincible = true;
+          invincibleUntil = Date.now() + INVINCIBILITY_DURATION;
+          codeProgress = 0;
         }
       } else {
         codeProgress = event.key === invincibilityCode[0] ? 1 : 0;
@@ -118,7 +120,7 @@
     roadOffset = 0;
     gameSpeed = 4;
     enemies = [];
-    invincible = false;
+    invincibleUntil = 0;
     codeProgress = 0;
     player.y = canvas.height / 2 - player.height / 2;
     gameOver = false;
@@ -144,6 +146,7 @@
     if (frameCount % 45 === 0) spawnEnemy();
     if (frameCount % 600 === 0) gameSpeed += 0.4;
 
+    const invincible = invincibleUntil > Date.now();
     for (let i = enemies.length - 1; i >= 0; i--) {
       const enemy = enemies[i];
       enemy.x -= enemy.speed;
@@ -287,9 +290,10 @@
     ctx.textBaseline = "alphabetic";
     ctx.fillText(`Score: ${score}`, 15, 18);
     ctx.fillText(`HIGH SCORE: ${highScore}`, 15, 42);
-    if (invincible) {
+    if (invincibleUntil > Date.now()) {
+      const secondsLeft = Math.ceil((invincibleUntil - Date.now()) / 1000);
       ctx.fillStyle = "#4ade80";
-      ctx.fillText("INVINCIBLE!", 15, 66);
+      ctx.fillText(`INVINCIBLE! ${secondsLeft}s`, 15, 66);
     }
 
     if (gameOver) {
