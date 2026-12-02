@@ -5,32 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Side-Scrolling Dodge Game</title>
   <style>
-    html, body {
-      width: 100%;
-      height: 100%;
-      margin: 0;
-      overflow: hidden;
-    }
-    body {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      background-color: #121212;
-      color: #ffffff;
-      font-family: system-ui, sans-serif;
-    }
-    canvas {
-      display: block;
-      width: 100vw;
-      height: 100vh;
-      border: 0;
-      background-color: #1e1e1e;
-    }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+    body { display: flex; justify-content: center; align-items: center; background: #121212; color: #fff; font-family: system-ui, sans-serif; }
+    canvas { display: block; width: 100vw; height: 100vh; border: 0; background: #1e1e1e; }
   </style>
 </head>
 <body>
 <canvas id="gameCanvas" width="960" height="640"></canvas>
-
 <script>
   const canvas = document.getElementById("gameCanvas");
   const ctx = canvas.getContext("2d");
@@ -39,14 +20,11 @@
   const INVINCIBILITY_DURATION = 5000;
   const BONUS_DURATION = 3000;
   const ROUND_LENGTH_FRAMES = 45;
+  const MONEY_FACE_SPEED = 0.35;
 
   let score = 0;
   let highScore = 0;
-  try {
-    highScore = Number(localStorage.getItem(HIGH_SCORE_KEY)) || 0;
-  } catch (error) {
-    // The game still works if browser storage is unavailable.
-  }
+  try { highScore = Number(localStorage.getItem(HIGH_SCORE_KEY)) || 0; } catch (error) { /* Storage is optional. */ }
 
   let gameOver = false;
   let invincibleUntil = 0;
@@ -58,22 +36,14 @@
   let gameSpeed = 4;
   let carHits = 0;
 
-  const player = {
-    width: 40,
-    height: 40,
-    x: 70,
-    y: canvas.height / 2 - 20,
-    speed: 5,
-    color: "#4ade80"
-  };
-
+  const player = { width: 40, height: 40, x: 70, y: canvas.height / 2 - 20, speed: 5, color: "#4ade80" };
   let enemies = [];
   let coins = [];
+  let moneyFaces = [];
   const keys = {};
 
   window.addEventListener("keydown", (event) => {
     keys[event.key] = true;
-
     if (invincibleUntil <= Date.now() && !event.repeat) {
       if (event.key === invincibilityCode[codeProgress]) {
         codeProgress++;
@@ -81,66 +51,37 @@
           invincibleUntil = Date.now() + INVINCIBILITY_DURATION;
           codeProgress = 0;
         }
-      } else {
-        codeProgress = event.key === invincibilityCode[0] ? 1 : 0;
-      }
+      } else codeProgress = event.key === invincibilityCode[0] ? 1 : 0;
     }
-
     if (gameOver && (event.key === "r" || event.key === "R")) resetGame();
   });
-  window.addEventListener("keyup", (event) => {
-    keys[event.key] = false;
-  });
+  window.addEventListener("keyup", (event) => { keys[event.key] = false; });
 
   function spawnEnemy() {
     const size = Math.random() * 20 + 30;
     const roll = Math.random();
     const type = roll < 0.34 ? "chicken" : (roll < 0.67 ? "car" : "devil");
-    enemies.push({
-      x: canvas.width + size,
-      y: Math.random() * (canvas.height - size - 40) + 20,
-      width: size,
-      height: size,
-      speed: gameSpeed + Math.random() * 2,
-      type,
-      color: type === "car" ? "#3b82f6" : (type === "chicken" ? "#facc15" : "#ef4444")
-    });
+    enemies.push({ x: canvas.width + size, y: Math.random() * (canvas.height - size - 40) + 20, width: size, height: size, speed: gameSpeed + Math.random() * 2, type, color: type === "car" ? "#3b82f6" : (type === "chicken" ? "#facc15" : "#ef4444") });
   }
 
   function spawnRoadBlockCar() {
     const roadTop = 20;
-    const roadHeight = canvas.height - 40;
-    enemies.push({
-      x: canvas.width + 75,
-      y: roadTop,
-      width: 75,
-      height: roadHeight,
-      speed: gameSpeed + 1,
-      type: "roadBlockCar",
-      color: "#dc2626"
-    });
+    enemies.push({ x: canvas.width + 75, y: roadTop, width: 75, height: canvas.height - 40, speed: gameSpeed + 1, type: "roadBlockCar", color: "#dc2626" });
   }
 
   function spawnCoin() {
     const size = 22;
-    coins.push({
-      x: canvas.width + size,
-      y: Math.random() * (canvas.height - size - 40) + 20,
-      width: size,
-      height: size,
-      speed: gameSpeed + Math.random() * 2
-    });
+    coins.push({ x: canvas.width + size, y: Math.random() * (canvas.height - size - 40) + 20, width: size, height: size, speed: gameSpeed + Math.random() * 2 });
   }
 
-  function spawnBonusCoins() {
+  function spawnBonusCoin() {
     const size = 22;
-    coins.push({
-      x: canvas.width + size,
-      y: Math.random() * (canvas.height - size - 50) + 25,
-      width: size,
-      height: size,
-      speed: 6
-    });
+    coins.push({ x: canvas.width + size, y: Math.random() * (canvas.height - size - 50) + 25, width: size, height: size, speed: 6 });
+  }
+
+  function spawnMoneyFace() {
+    const size = 42;
+    moneyFaces.push({ x: canvas.width + size, y: Math.random() * (canvas.height - size - 50) + 25, width: size, height: size, speed: MONEY_FACE_SPEED });
   }
 
   function startBonusLevel() {
@@ -151,21 +92,14 @@
   }
 
   function checkCollision(a, b) {
-    return a.x < b.x + b.width &&
-      a.x + a.width > b.x &&
-      a.y < b.y + b.height &&
-      a.y + a.height > b.y;
+    return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
   }
 
   function endGame() {
     gameOver = true;
     if (score > highScore) {
       highScore = score;
-      try {
-        localStorage.setItem(HIGH_SCORE_KEY, String(highScore));
-      } catch (error) {
-        // Keep the current-session high score if storage is unavailable.
-      }
+      try { localStorage.setItem(HIGH_SCORE_KEY, String(highScore)); } catch (error) { /* Keep this session's score. */ }
     }
   }
 
@@ -178,6 +112,7 @@
     carHits = 0;
     enemies = [];
     coins = [];
+    moneyFaces = [];
     invincibleUntil = 0;
     bonusUntil = 0;
     codeProgress = 0;
@@ -187,31 +122,26 @@
   }
 
   function update() {
-    if ((keys["ArrowUp"] || keys["w"] || keys["W"]) && player.y > 0) {
-      player.y -= player.speed;
-    }
-    if ((keys["ArrowDown"] || keys["s"] || keys["S"]) && player.y + player.height < canvas.height) {
-      player.y += player.speed;
-    }
-    if ((keys["ArrowLeft"] || keys["a"] || keys["A"]) && player.x > 0) {
-      player.x -= player.speed;
-    }
-    if ((keys["ArrowRight"] || keys["d"] || keys["D"]) && player.x + player.width < canvas.width * 0.55) {
-      player.x += player.speed;
-    }
+    if ((keys.ArrowUp || keys.w || keys.W) && player.y > 0) player.y -= player.speed;
+    if ((keys.ArrowDown || keys.s || keys.S) && player.y + player.height < canvas.height) player.y += player.speed;
+    if ((keys.ArrowLeft || keys.a || keys.A) && player.x > 0) player.x -= player.speed;
+    if ((keys.ArrowRight || keys.d || keys.D) && player.x + player.width < canvas.width * 0.55) player.x += player.speed;
 
     frameCount++;
     roadOffset = (roadOffset + gameSpeed) % 80;
     const inBonus = bonusUntil > Date.now();
 
     if (inBonus) {
-      if (frameCount % 12 === 0) spawnBonusCoins();
+      if (frameCount % 12 === 0) spawnBonusCoin();
     } else {
       if (bonusUntil !== 0) {
         bonusUntil = 0;
         coins = [];
       }
-      if (frameCount % ROUND_LENGTH_FRAMES === 0) {
+      const roundFrame = frameCount % ROUND_LENGTH_FRAMES;
+      // Spawn two very slow money-mouth faces in every round.
+      if (roundFrame === 1 || roundFrame === Math.floor(ROUND_LENGTH_FRAMES / 2)) spawnMoneyFace();
+      if (roundFrame === 0) {
         roundCount++;
         if (roundCount % 20 === 0) spawnRoadBlockCar();
         else spawnEnemy();
@@ -224,7 +154,6 @@
     for (let i = enemies.length - 1; i >= 0; i--) {
       const enemy = enemies[i];
       enemy.x -= enemy.speed;
-
       if (!invincible && checkCollision(player, enemy)) {
         if (enemy.type === "roadBlockCar") {
           enemies.splice(i, 1);
@@ -233,10 +162,7 @@
         } else if (enemy.type === "car") {
           carHits++;
           enemies.splice(i, 1);
-          if (carHits >= 3) {
-            endGame();
-            break;
-          }
+          if (carHits >= 3) { endGame(); break; }
           continue;
         } else if (enemy.type === "chicken") {
           score = Math.max(0, score - 10);
@@ -247,7 +173,6 @@
           break;
         }
       }
-
       if (enemy.x + enemy.width < 0) {
         enemies.splice(i, 1);
         score++;
@@ -260,44 +185,43 @@
       if (checkCollision(player, coin)) {
         coins.splice(i, 1);
         score += 10;
-      } else if (coin.x + coin.width < 0) {
-        coins.splice(i, 1);
-      }
+      } else if (coin.x + coin.width < 0) coins.splice(i, 1);
+    }
+
+    for (let i = moneyFaces.length - 1; i >= 0; i--) {
+      const face = moneyFaces[i];
+      face.x -= face.speed;
+      if (checkCollision(player, face)) {
+        moneyFaces.splice(i, 1);
+        score *= 2;
+      } else if (face.x + face.width < 0) moneyFaces.splice(i, 1);
     }
   }
 
   function drawBackground() {
     ctx.fillStyle = "#20252b";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-
     ctx.fillStyle = "#343a40";
     ctx.fillRect(0, 20, canvas.width, canvas.height - 40);
     ctx.fillStyle = "#facc15";
     ctx.fillRect(0, 24, canvas.width, 4);
     ctx.fillRect(0, canvas.height - 28, canvas.width, 4);
-
     ctx.fillStyle = "#a1a1aa";
-    for (let x = -80 + roadOffset; x < canvas.width; x += 80) {
-      ctx.fillRect(x, canvas.height / 2 - 3, 42, 6);
-    }
+    for (let x = -80 + roadOffset; x < canvas.width; x += 80) ctx.fillRect(x, canvas.height / 2 - 3, 42, 6);
   }
 
   function drawSmiley() {
     const cx = player.x + player.width / 2;
     const cy = player.y + player.height / 2;
-    const radius = player.width / 2;
-
     ctx.beginPath();
-    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.arc(cx, cy, player.width / 2, 0, Math.PI * 2);
     ctx.fillStyle = player.color;
     ctx.fill();
-
     ctx.fillStyle = "#121212";
     ctx.beginPath();
     ctx.arc(cx - 7, cy - 7, 3, 0, Math.PI * 2);
     ctx.arc(cx + 7, cy - 7, 3, 0, Math.PI * 2);
     ctx.fill();
-
     ctx.beginPath();
     ctx.arc(cx, cy - 1, 9, 0.15 * Math.PI, 0.85 * Math.PI);
     ctx.strokeStyle = "#121212";
@@ -309,12 +233,10 @@
     const cx = enemy.x + enemy.width / 2;
     const cy = enemy.y + enemy.height / 2;
     const r = enemy.width * 0.42;
-
     ctx.fillStyle = "#ef4444";
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.fill();
-
     ctx.beginPath();
     ctx.moveTo(cx - r * 0.55, cy - r * 0.65);
     ctx.lineTo(cx - r * 1.05, cy - r * 1.35);
@@ -325,13 +247,11 @@
     ctx.lineTo(cx + r * 0.35, cy - r * 0.85);
     ctx.closePath();
     ctx.fill();
-
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = "#fff";
     ctx.beginPath();
     ctx.ellipse(cx - r * 0.38, cy - r * 0.1, r * 0.16, r * 0.23, -0.2, 0, Math.PI * 2);
     ctx.ellipse(cx + r * 0.38, cy - r * 0.1, r * 0.16, r * 0.23, 0.2, 0, Math.PI * 2);
     ctx.fill();
-
     ctx.strokeStyle = "#1f1f1f";
     ctx.lineWidth = Math.max(2, r * 0.11);
     ctx.beginPath();
@@ -340,11 +260,7 @@
   }
 
   function drawChicken(enemy) {
-    const x = enemy.x;
-    const y = enemy.y;
-    const w = enemy.width;
-    const h = enemy.height;
-
+    const { x, y, width: w, height: h } = enemy;
     ctx.fillStyle = "#fff7ed";
     ctx.beginPath();
     ctx.ellipse(x + w * 0.52, y + h * 0.58, w * 0.38, h * 0.3, 0, 0, Math.PI * 2);
@@ -353,7 +269,6 @@
     ctx.beginPath();
     ctx.ellipse(x + w * 0.48, y + h * 0.6, w * 0.2, h * 0.15, -0.2, 0, Math.PI * 2);
     ctx.fill();
-
     ctx.fillStyle = "#fff7ed";
     ctx.beginPath();
     ctx.arc(x + w * 0.72, y + h * 0.3, w * 0.18, 0, Math.PI * 2);
@@ -371,7 +286,6 @@
     ctx.lineTo(x + w * 0.86, y + h * 0.42);
     ctx.closePath();
     ctx.fill();
-
     ctx.fillStyle = "#111827";
     ctx.beginPath();
     ctx.arc(x + w * 0.76, y + h * 0.27, Math.max(1.5, w * 0.035), 0, Math.PI * 2);
@@ -379,18 +293,12 @@
   }
 
   function drawCar(enemy) {
-    const x = enemy.x;
-    const y = enemy.y;
-    const w = enemy.width;
-    const h = enemy.height;
-
+    const { x, y, width: w, height: h } = enemy;
     if (enemy.type === "roadBlockCar") {
       ctx.fillStyle = "#dc2626";
       ctx.fillRect(x, y, w, h);
       ctx.fillStyle = "#fecaca";
-      for (let stripeY = y + 18; stripeY < y + h; stripeY += 42) {
-        ctx.fillRect(x + 10, stripeY, w - 20, 12);
-      }
+      for (let stripeY = y + 18; stripeY < y + h; stripeY += 42) ctx.fillRect(x + 10, stripeY, w - 20, 12);
       ctx.fillStyle = "#111827";
       ctx.fillRect(x + 4, y + 12, 8, 24);
       ctx.fillRect(x + w - 12, y + 12, 8, 24);
@@ -398,7 +306,6 @@
       ctx.fillRect(x + w - 12, y + h - 36, 8, 24);
       return;
     }
-
     ctx.fillStyle = enemy.color;
     ctx.beginPath();
     ctx.moveTo(x + w * 0.08, y + h * 0.62);
@@ -412,7 +319,6 @@
     ctx.lineTo(x + w * 0.08, y + h * 0.78);
     ctx.closePath();
     ctx.fill();
-
     ctx.fillStyle = "#bde7ff";
     ctx.beginPath();
     ctx.moveTo(x + w * 0.43, y + h * 0.4);
@@ -421,13 +327,11 @@
     ctx.lineTo(x + w * 0.8, y + h * 0.43);
     ctx.closePath();
     ctx.fill();
-
     ctx.fillStyle = "#111827";
     ctx.beginPath();
     ctx.arc(x + w * 0.28, y + h * 0.76, w * 0.13, 0, Math.PI * 2);
     ctx.arc(x + w * 0.76, y + h * 0.76, w * 0.13, 0, Math.PI * 2);
     ctx.fill();
-
     ctx.fillStyle = "#fef08a";
     ctx.fillRect(x + w * 0.9, y + h * 0.55, w * 0.07, h * 0.1);
   }
@@ -449,43 +353,46 @@
     ctx.fillText("$", cx, cy);
   }
 
+  function drawMoneyFace(face) {
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = `${face.height}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+    ctx.fillText("🤑", face.x + face.width / 2, face.y + face.height / 2);
+  }
+
   function draw() {
     drawBackground();
     drawSmiley();
-
     for (const enemy of enemies) {
       if (enemy.type === "car" || enemy.type === "roadBlockCar") drawCar(enemy);
       else if (enemy.type === "chicken") drawChicken(enemy);
       else drawDevil(enemy);
     }
     for (const coin of coins) drawCoin(coin);
+    for (const face of moneyFaces) drawMoneyFace(face);
 
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = "#fff";
     ctx.font = "20px system-ui, sans-serif";
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
     ctx.fillText(`Score: ${score}`, 15, 18);
     ctx.fillText(`HIGH SCORE: ${highScore}`, 15, 42);
     if (invincibleUntil > Date.now()) {
-      const secondsLeft = Math.ceil((invincibleUntil - Date.now()) / 1000);
       ctx.fillStyle = "#4ade80";
-      ctx.fillText(`INVINCIBLE! ${secondsLeft}s`, 15, 66);
+      ctx.fillText(`INVINCIBLE! ${Math.ceil((invincibleUntil - Date.now()) / 1000)}s`, 15, 66);
     }
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = "#fff";
     ctx.fillText(`Car hits: ${carHits}/2`, 15, 90);
-
     if (bonusUntil > Date.now()) {
       ctx.fillStyle = "#facc15";
       ctx.textAlign = "center";
       ctx.font = "bold 28px system-ui, sans-serif";
       ctx.fillText(`BONUS LEVEL! ${Math.ceil((bonusUntil - Date.now()) / 1000)}s`, canvas.width / 2, 125);
     }
-
     if (gameOver) {
       ctx.fillStyle = "rgba(0, 0, 0, 0.75)";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      ctx.fillStyle = "#ffffff";
+      ctx.fillStyle = "#fff";
       ctx.textAlign = "center";
       ctx.font = "bold 36px system-ui, sans-serif";
       ctx.fillText("GAME OVER", canvas.width / 2, canvas.height / 2 - 55);
@@ -502,9 +409,7 @@
       update();
       draw();
       requestAnimationFrame(gameLoop);
-    } else {
-      draw();
-    }
+    } else draw();
   }
 
   draw();
