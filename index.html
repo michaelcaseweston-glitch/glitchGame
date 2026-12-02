@@ -47,6 +47,7 @@
   let frameCount = 0;
   let roadOffset = 0;
   let gameSpeed = 4;
+  let carHits = 0;
 
   const player = {
     width: 40,
@@ -131,6 +132,7 @@
     frameCount = 0;
     roadOffset = 0;
     gameSpeed = 4;
+    carHits = 0;
     enemies = [];
     coins = [];
     invincibleUntil = 0;
@@ -168,8 +170,17 @@
       enemy.x -= enemy.speed;
 
       if (!invincible && checkCollision(player, enemy)) {
-        endGame();
-        break;
+        if (enemy.type === "car") {
+          carHits++;
+          enemies.splice(i, 1);
+          if (carHits >= 3) {
+            endGame();
+            break;
+          }
+        } else {
+          endGame();
+          break;
+        }
       }
 
       if (enemy.x + enemy.width < 0) {
@@ -340,6 +351,8 @@
       ctx.fillStyle = "#4ade80";
       ctx.fillText(`INVINCIBLE! ${secondsLeft}s`, 15, 66);
     }
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(`Car hits: ${carHits}/2`, 15, 90);
 
     if (gameOver) {
       ctx.fillStyle = "rgba(0, 0, 0, 0.75)";
