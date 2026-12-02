@@ -5,26 +5,31 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Side-Scrolling Dodge Game</title>
   <style>
-    body {
+    html, body {
+      width: 100%;
+      height: 100%;
       margin: 0;
+      overflow: hidden;
+    }
+    body {
       display: flex;
       justify-content: center;
       align-items: center;
-      min-height: 100vh;
       background-color: #121212;
       color: #ffffff;
       font-family: system-ui, sans-serif;
     }
     canvas {
-      border: 2px solid #444;
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      border: 0;
       background-color: #1e1e1e;
-      max-width: 100vw;
-      max-height: 100vh;
     }
   </style>
 </head>
 <body>
-<canvas id="gameCanvas" width="480" height="640"></canvas>
+<canvas id="gameCanvas" width="960" height="640"></canvas>
 
 <script>
   const canvas = document.getElementById("gameCanvas");
@@ -32,6 +37,8 @@
   const HIGH_SCORE_KEY = "dodgeGameHighScore";
   const invincibilityCode = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight"];
   const INVINCIBILITY_DURATION = 5000;
+  const BONUS_DURATION = 3000;
+  const ROUND_LENGTH_FRAMES = 45;
 
   let score = 0;
   let highScore = 0;
@@ -43,8 +50,10 @@
 
   let gameOver = false;
   let invincibleUntil = 0;
+  let bonusUntil = 0;
   let codeProgress = 0;
   let frameCount = 0;
+  let roundCount = 0;
   let roadOffset = 0;
   let gameSpeed = 4;
   let carHits = 0;
@@ -98,6 +107,20 @@
     });
   }
 
+  function spawnRoadBlockCar() {
+    const roadTop = 20;
+    const roadHeight = canvas.height - 40;
+    enemies.push({
+      x: canvas.width + 75,
+      y: roadTop,
+      width: 75,
+      height: roadHeight,
+      speed: gameSpeed + 1,
+      type: "roadBlockCar",
+      color: "#dc2626"
+    });
+  }
+
   function spawnCoin() {
     const size = 22;
     coins.push({
@@ -107,6 +130,24 @@
       height: size,
       speed: gameSpeed + Math.random() * 2
     });
+  }
+
+  function spawnBonusCoins() {
+    const size = 22;
+    coins.push({
+      x: canvas.width + size,
+      y: Math.random() * (canvas.height - size - 50) + 25,
+      width: size,
+      height: size,
+      speed: 6
+    });
+  }
+
+  function startBonusLevel() {
+    bonusUntil = Date.now() + BONUS_DURATION;
+    invincibleUntil = bonusUntil;
+    enemies = [];
+    coins = [];
   }
 
   function checkCollision(a, b) {
@@ -131,12 +172,14 @@
   function resetGame() {
     score = 0;
     frameCount = 0;
+    roundCount = 0;
     roadOffset = 0;
     gameSpeed = 4;
     carHits = 0;
     enemies = [];
     coins = [];
     invincibleUntil = 0;
+    bonusUntil = 0;
     codeProgress = 0;
     player.y = canvas.height / 2 - player.height / 2;
     gameOver = false;
@@ -159,11 +202,23 @@
 
     frameCount++;
     roadOffset = (roadOffset + gameSpeed) % 80;
-    if (frameCount % 45 === 0) {
-      spawnEnemy();
-      spawnCoin();
+    const inBonus = bonusUntil > Date.now();
+
+    if (inBonus) {
+      if (frameCount % 12 === 0) spawnBonusCoins();
+    } else {
+      if (bonusUntil !== 0) {
+        bonusUntil = 0;
+        coins = [];
+      }
+      if (frameCount % ROUND_LENGTH_FRAMES === 0) {
+        roundCount++;
+        if (roundCount % 20 === 0) spawnRoadBlockCar();
+        else spawnEnemy();
+        spawnCoin();
+      }
+      if (frameCount % 600 === 0) gameSpeed += 0.4;
     }
-    if (frameCount % 600 === 0) gameSpeed += 0.4;
 
     const invincible = invincibleUntil > Date.now();
     for (let i = enemies.length - 1; i >= 0; i--) {
@@ -171,7 +226,11 @@
       enemy.x -= enemy.speed;
 
       if (!invincible && checkCollision(player, enemy)) {
-        if (enemy.type === "car") {
+        if (enemy.type === "roadBlockCar") {
+          enemies.splice(i, 1);
+          startBonusLevel();
+          break;
+        } else if (enemy.type === "car") {
           carHits++;
           enemies.splice(i, 1);
           if (carHits >= 3) {
@@ -286,7 +345,6 @@
     const w = enemy.width;
     const h = enemy.height;
 
-    // Body and wing
     ctx.fillStyle = "#fff7ed";
     ctx.beginPath();
     ctx.ellipse(x + w * 0.52, y + h * 0.58, w * 0.38, h * 0.3, 0, 0, Math.PI * 2);
@@ -296,7 +354,6 @@
     ctx.ellipse(x + w * 0.48, y + h * 0.6, w * 0.2, h * 0.15, -0.2, 0, Math.PI * 2);
     ctx.fill();
 
-    // Head, comb, and beak
     ctx.fillStyle = "#fff7ed";
     ctx.beginPath();
     ctx.arc(x + w * 0.72, y + h * 0.3, w * 0.18, 0, Math.PI * 2);
@@ -315,23 +372,10 @@
     ctx.closePath();
     ctx.fill();
 
-    // Eye, wattle, and feet
     ctx.fillStyle = "#111827";
     ctx.beginPath();
     ctx.arc(x + w * 0.76, y + h * 0.27, Math.max(1.5, w * 0.035), 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = "#ef4444";
-    ctx.beginPath();
-    ctx.ellipse(x + w * 0.78, y + h * 0.43, w * 0.045, h * 0.08, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = "#f97316";
-    ctx.lineWidth = Math.max(2, w * 0.05);
-    ctx.beginPath();
-    ctx.moveTo(x + w * 0.42, y + h * 0.82);
-    ctx.lineTo(x + w * 0.4, y + h * 0.95);
-    ctx.moveTo(x + w * 0.68, y + h * 0.82);
-    ctx.lineTo(x + w * 0.66, y + h * 0.95);
-    ctx.stroke();
   }
 
   function drawCar(enemy) {
@@ -339,6 +383,21 @@
     const y = enemy.y;
     const w = enemy.width;
     const h = enemy.height;
+
+    if (enemy.type === "roadBlockCar") {
+      ctx.fillStyle = "#dc2626";
+      ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = "#fecaca";
+      for (let stripeY = y + 18; stripeY < y + h; stripeY += 42) {
+        ctx.fillRect(x + 10, stripeY, w - 20, 12);
+      }
+      ctx.fillStyle = "#111827";
+      ctx.fillRect(x + 4, y + 12, 8, 24);
+      ctx.fillRect(x + w - 12, y + 12, 8, 24);
+      ctx.fillRect(x + 4, y + h - 36, 8, 24);
+      ctx.fillRect(x + w - 12, y + h - 36, 8, 24);
+      return;
+    }
 
     ctx.fillStyle = enemy.color;
     ctx.beginPath();
@@ -395,7 +454,7 @@
     drawSmiley();
 
     for (const enemy of enemies) {
-      if (enemy.type === "car") drawCar(enemy);
+      if (enemy.type === "car" || enemy.type === "roadBlockCar") drawCar(enemy);
       else if (enemy.type === "chicken") drawChicken(enemy);
       else drawDevil(enemy);
     }
@@ -414,6 +473,13 @@
     }
     ctx.fillStyle = "#ffffff";
     ctx.fillText(`Car hits: ${carHits}/2`, 15, 90);
+
+    if (bonusUntil > Date.now()) {
+      ctx.fillStyle = "#facc15";
+      ctx.textAlign = "center";
+      ctx.font = "bold 28px system-ui, sans-serif";
+      ctx.fillText(`BONUS LEVEL! ${Math.ceil((bonusUntil - Date.now()) / 1000)}s`, canvas.width / 2, 125);
+    }
 
     if (gameOver) {
       ctx.fillStyle = "rgba(0, 0, 0, 0.75)";
