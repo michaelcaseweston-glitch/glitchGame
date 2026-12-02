@@ -60,14 +60,13 @@
   });
 
   function spawnEnemy() {
-    const size = Math.random() * 30 + 20; // Random width between 20 and 50
+    const size = Math.random() * 30 + 20;
     enemies.push({
       x: Math.random() * (canvas.width - size),
       y: -size,
       width: size,
       height: size,
-      speed: Math.random() * 3 + 3 + (score * 0.05), // Speed increases with score
-      color: "#f87171"
+      speed: Math.random() * 3 + 3 + (score * 0.05)
     });
   }
 
@@ -90,7 +89,6 @@
   }
 
   function update() {
-    // Move player
     if ((keys["ArrowLeft"] || keys["a"] || keys["A"]) && player.x > 0) {
       player.x -= player.speed;
     }
@@ -98,23 +96,19 @@
       player.x += player.speed;
     }
 
-    // Spawn enemies every 35 frames
     frameCount++;
     if (frameCount % 35 === 0) {
       spawnEnemy();
     }
 
-    // Move enemies and check collisions
     for (let i = enemies.length - 1; i >= 0; i--) {
       const enemy = enemies[i];
       enemy.y += enemy.speed;
 
-      // Hit detection
       if (checkCollision(player, enemy)) {
         gameOver = true;
       }
 
-      // Remove off-screen enemies and add score
       if (enemy.y > canvas.height) {
         enemies.splice(i, 1);
         score++;
@@ -127,20 +121,17 @@
     const centerY = player.y + player.height / 2;
     const radius = player.width / 2;
 
-    // Smiley face
     ctx.beginPath();
     ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
     ctx.fillStyle = player.color;
     ctx.fill();
 
-    // Eyes
     ctx.beginPath();
     ctx.arc(centerX - 7, centerY - 7, 3, 0, Math.PI * 2);
     ctx.arc(centerX + 7, centerY - 7, 3, 0, Math.PI * 2);
     ctx.fillStyle = "#121212";
     ctx.fill();
 
-    // Smile
     ctx.beginPath();
     ctx.arc(centerX, centerY - 1, 9, 0.15 * Math.PI, 0.85 * Math.PI);
     ctx.strokeStyle = "#121212";
@@ -149,25 +140,23 @@
   }
 
   function draw() {
-    // Clear screen
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // Draw smiley player
     drawPlayer();
 
-    // Draw enemies
     for (const enemy of enemies) {
-      ctx.fillStyle = enemy.color;
-      ctx.fillRect(enemy.x, enemy.y, enemy.width, enemy.height);
+      ctx.font = `${enemy.width}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("😈", enemy.x + enemy.width / 2, enemy.y + enemy.height / 2);
     }
 
-    // Draw score
     ctx.fillStyle = "#ffffff";
     ctx.font = "20px system-ui, sans-serif";
     ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
     ctx.fillText(`Score: ${score}`, 15, 30);
 
-    // Draw Game Over screen
     if (gameOver) {
       ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -191,7 +180,6 @@
     }
   }
 
-  // Start the game
   requestAnimationFrame(gameLoop);
 </script>
 
