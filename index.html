@@ -122,13 +122,38 @@
     }
   }
 
+  function drawPlayer() {
+    const centerX = player.x + player.width / 2;
+    const centerY = player.y + player.height / 2;
+    const radius = player.width / 2;
+
+    // Smiley face
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+    ctx.fillStyle = player.color;
+    ctx.fill();
+
+    // Eyes
+    ctx.beginPath();
+    ctx.arc(centerX - 7, centerY - 7, 3, 0, Math.PI * 2);
+    ctx.arc(centerX + 7, centerY - 7, 3, 0, Math.PI * 2);
+    ctx.fillStyle = "#121212";
+    ctx.fill();
+
+    // Smile
+    ctx.beginPath();
+    ctx.arc(centerX, centerY - 1, 9, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.strokeStyle = "#121212";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
   function draw() {
     // Clear screen
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // Draw player
-    ctx.fillStyle = player.color;
-    ctx.fillRect(player.x, player.y, player.width, player.height);
+    // Draw smiley player
+    drawPlayer();
 
     // Draw enemies
     for (const enemy of enemies) {
